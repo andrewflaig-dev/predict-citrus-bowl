@@ -1,0 +1,51 @@
+import pandas as pd
+from clean_data import clean_games
+
+def team_games(games):
+    home = pd.DataFrame({
+        "game_id": games["game_id"],
+        "season": games["season"],
+        "date": games["start_date"],
+        "team": games["home_team"],
+        "opponent": games["away_team"],
+        "points_for": games["home_points"],
+        "points_against": games["away_points"],
+        "elo": games["home_pregame_elo"],
+        "opp_elo": games["away_pregame_elo"],
+    })
+    away = pd.DataFrame({
+        "game_id": games["game_id"],
+        "season": games["season"],
+        "date": games["start_date"],
+        "team": games["away_team"],
+        "opponent": games["home_team"],
+        "points_for": games["away_points"],
+        "points_against": games["home_points"],
+        "elo": games["away_pregame_elo"],
+        "opp_elo": games["home_pregame_elo"],
+    })
+    both = pd.concat([home, away], ignore_index=True)
+    return both.sort_values(["team", "date"])
+
+def add_features(df):
+    df["margin"] = df["points_for"] - df["points_against"]
+    by_season = df.groupby(["team", "season"])
+
+    # recent games
+    df["pf_last3"] = by_season["points_for"].transform(lambda s: s.shift(1).rolling(3).mean())
+    df["pa_last3"] = by_season["points_against"].transform(lambda s: s.shift(1).rolling(3).mean())
+
+    # season so far
+    df["margin_season"] = by_season["margin"].transform(lambda s: s.shift(1).expanding().mean())
+    df["opp_elo_season"] = by_season["opp_elo"].transform(lambda s: s.shift(1).expanding().mean())
+
+    # days since last game
+    df["rest_days"] = by_season["date"].diff().dt.days
+
+    return df
+
+if __name__ == "__main__":
+    df = add_features(team_games(clean_games()))
+    print(df.shape)
+    cols = ["opponent", "points_for", "points_against", "elo", "pf_last3", "pa_last3", "margin_season", "rest_days"]
+    print(df.loc[(df["team"] == "Wisconsin") & (df["season"] == 2026), cols].round(1).to_string(index=False))
