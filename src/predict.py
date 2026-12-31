@@ -1,6 +1,7 @@
 from clean_data import clean_games
 from features import build_matchups, build_teams
-from train import MATCH_COLUMNS, SCORE_COLUMNS, TEAM_COLUMNS, train_match_model, train_score_model, train_team_model
+from train import MATCH_COLUMNS, TEAM_COLUMNS, train_match_model, train_team_model
+from likely_scores import likely_scores
 
 def predict_match():
     finished = build_matchups(clean_games()).dropna(subset=MATCH_COLUMNS)
@@ -36,7 +37,11 @@ def predict_score():
     wisconsin_points = team_model.predict(wisconsin[TEAM_COLUMNS])[0]
     oklahoma_points = team_model.predict(oklahoma[TEAM_COLUMNS])[0]
 
-    print(f"Probable Score: {wisconsin_points:.1f} - {oklahoma_points:.1f}, Wisconsin to Oklahoma")
+    print(f"Predicted Score: {wisconsin_points:.1f} - {oklahoma_points:.1f}, Wisconsin to Oklahoma")
+
+    print("Most realistic scores:")
+    for home, away in likely_scores(clean_games(), wisconsin_points, oklahoma_points)[:3]:
+        print(f"  Wisconsin {home}, Oklahoma {away}")
 
 
 if __name__ == "__main__":
