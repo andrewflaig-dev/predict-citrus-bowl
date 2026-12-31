@@ -38,13 +38,15 @@ def add_features(df):
     # season so far
     df["margin_season"] = by_season["margin"].transform(lambda s: s.shift(1).expanding().mean())
     df["opp_elo_season"] = by_season["opp_elo"].transform(lambda s: s.shift(1).expanding().mean())
+    df["pf_season"] = by_season["points_for"].transform(lambda scores: scores.shift(1).expanding().mean())
+    df["pa_season"] = by_season["points_against"].transform(lambda scores: scores.shift(1).expanding().mean())
 
     # days since last game
     df["rest_days"] = by_season["date"].diff().dt.days
 
     return df
 
-FEATURES = ["elo", "pf_last3", "pa_last3", "margin_season", "opp_elo_season", "rest_days"]
+FEATURES = ["elo", "pf_last3", "pa_last3", "pf_season", "pa_season", "opp_elo_season", "rest_days"]
 
 def build_matchups(games):
     df = add_features(team_games(games))
