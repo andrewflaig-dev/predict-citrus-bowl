@@ -6,7 +6,7 @@ This project predicts the winner and score of college football games. I built it
 
 | Who | Wisconsin | Oklahoma |
 |---|---|---|
-| Me | 28 | 17 |
+| Me | 21 | 17 |
 | My model | 27 | 24 |
 | Claude's model | 18 | 17 |
 | Bookmakers | 17 | 20 |
