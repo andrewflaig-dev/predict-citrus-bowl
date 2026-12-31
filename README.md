@@ -27,6 +27,12 @@ My model's pick uses the second lineup, based on news reports from December 31, 
 
 The score and the win chance come from two separate models, so they can disagree a little when a game is close.
 
+## Last time they played
+
+Oklahoma beat Wisconsin 21 to 7 in Norman on September 19, 1970. The Sooners also won the only other game, 48 to 21 in Madison in 1969. The Citrus Bowl is the third meeting, and Wisconsin has never beaten Oklahoma. ([Wisconsin's records](https://uwbadgers.com/sports/football/opponent-history/oklahoma/64), [Oklahoma's records](https://soonersports.com/sports/football/opponent-history/wisconsin/284))
+
+The model does not use these games. Its data starts in 2021.
+
 ## How well it works
 
 I trained each model on 2021 to 2025 and tested it on 581 games from 2026.
@@ -51,6 +57,17 @@ The team model misses each team's points by 9.0 on average. Guessing the average
 The Citrus Bowl is at a neutral site, but the data still lists Wisconsin as the home team. My first score model gave the listed home team extra points because of that. Swapping the two teams changed who it predicted to win.
 
 The team model fixes this. It looks at one team at a time and knows if that team is home, away or at a neutral site. In 211 neutral site games from 2023 to 2026, it picked 64.5% of winners. The first score model picked 59.7%.
+
+### Training on just Wisconsin and Oklahoma
+
+I also tried training the score model on only the games these two teams played. I tested both versions on 68 of their games from 2023 to 2026.
+
+| Trained on | Average miss per team | Citrus Bowl prediction |
+|---|---|---|
+| **Every FBS team, used here** | **9.1 points** | Wisconsin 24.3, Oklahoma 23.4 |
+| Only Wisconsin and Oklahoma games | 9.5 points | Wisconsin 19.7, Oklahoma 18.6 |
+
+I kept the version trained on every team because it missed by less. The smaller one had only 104 games to learn from. Both have Wisconsin winning by about 1 point.
 
 ## What the model looks at
 
@@ -99,6 +116,7 @@ To test the match model, run `python3 src/train.py`.
 - The model cannot see missing defenders or linemen. The data has no tackles or blocks.
 - For past games, a player with no passes, runs or targets counts as missing, even if he played.
 - For upcoming games, I enter missing players by hand in `src/predict.py`.
+- The score may be a little high. In past games where both teams allowed 20 points or fewer per game, the predicted total was about 2.5 points too high.
 - The win chance still treats Wisconsin as the listed home team. Swapping the teams lowers it by about 2 points.
 - It does not know about weather, coaching changes or injuries to players who still play.
 
