@@ -1,9 +1,13 @@
 import pandas as pd
 from clean_data import clean_games
 from starters import add_starters_missing
+from pathlib import Path
+import numpy as np
 
 FEATURES = ["elo", "pf_last3", "pa_last3", "pf_season", "pa_season",
             "opp_elo_season", "rest_days", "starters_missing"]
+
+FEATURE_DATA = Path(__file__).parent.parent / "data" / "processed"
 
 
 def team_games(games):
@@ -18,6 +22,7 @@ def team_games(games):
         "points_against": games["away_points"],
         "elo": games["home_pregame_elo"],
         "opp_elo": games["away_pregame_elo"],
+        "location": np.where(games["neutral_site"], "neutral", "home"),
     })
     away = pd.DataFrame({
         "game_id": games["game_id"],
@@ -29,13 +34,19 @@ def team_games(games):
         "points_against": games["home_points"],
         "elo": games["away_pregame_elo"],
         "opp_elo": games["home_pregame_elo"],
+        "location": np.where(games["neutral_site"], "neutral", "away"),
     })
     both = pd.concat([home, away], ignore_index=True)
+    both = pd.get_dummies(both, columns=["location"], prefix="at", dtype=int)
     return both.sort_values(["team", "date"])
 
+def build_teams(games):
+    teams = team_games(games)
+    teams = add_features(teams)
+    teams = add_opponent(teams)
+    return teams
 
 def add_features(df):
-    """Add what we knew about each team before each game."""
     by_season = df.groupby(["team", "season"])
 
     # recent games
@@ -51,6 +62,16 @@ def add_features(df):
     df["rest_days"] = by_season["date"].diff().dt.days
 
     return add_starters_missing(df)
+
+def add_opponent(df):
+    """Give each team its opponent's defense numbers."""
+    opponent = df[["game_id", "team", "pa_last3", "pa_season"]]
+    opponent = opponent.rename(columns={
+        "team": "opponent",
+        "pa_last3": "opp_pa_last3",
+        "pa_season": "opp_pa_season",
+    })
+    return df.merge(opponent, on=["game_id", "opponent"])
 
 
 def build_matchups(games):
@@ -82,3 +103,7 @@ if __name__ == "__main__":
     columns = ["away_team", "elo_diff", "pf_season_home", "pa_season_home", "starters_missing_home", "home_won"]
     wisconsin_home = (matchups["home_team"] == "Wisconsin") & (matchups["season"] == 2026)
     print(matchups.loc[wisconsin_home, columns].round(2).to_string(index=False))
+    print(team_games(clean_games()).filter(like="at_").sum())
+    teams = add_opponent(add_features(team_games(clean_games(include_upcoming=True))))
+    wisconsin = teams[teams["team"] == "Wisconsin"].tail(1)
+    print(wisconsin[["opponent", "pa_season", "opp_pa_season", "opp_pa_last3"]].round(1))
