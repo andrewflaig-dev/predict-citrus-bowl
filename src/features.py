@@ -44,8 +44,22 @@ def add_features(df):
 
     return df
 
-if __name__ == "__main__":
-    df = add_features(team_games(clean_games()))
-    print(df.shape)
-    cols = ["opponent", "points_for", "points_against", "elo", "pf_last3", "pa_last3", "margin_season", "rest_days"]
-    print(df.loc[(df["team"] == "Wisconsin") & (df["season"] == 2026), cols].round(1).to_string(index=False))
+FEATURES = ["elo", "pf_last3", "pa_last3", "margin_season", "opp_elo_season", "rest_days"]
+
+def build_matchups(games):
+    df = add_features(team_games(games))
+    stats = df[["game_id", "team"] + FEATURES]
+
+    matchups = games[["game_id", "season", "start_date", "neutral_site",
+                      "home_team", "away_team", "home_points", "away_points"]]
+
+    matchups = matchups.merge(stats.rename(columns={"team": "home_team"}), on=["game_id", "home_team"])
+    matchups = matchups.merge(stats.rename(columns={"team": "away_team"}), on=["game_id", "away_team"], suffixes=("_home", "_away"))
+
+    for feature in FEATURES:
+        matchups[feature + "_diff"] = matchups[feature + "_home"] - matchups[feature + "_away"]
+
+    matchups["home_field"] = (~matchups["neutral_site"].astype(bool)).astype(int)
+    matchups["home_won"] = (matchups["home_points"] > matchups["away_points"]).astype(int)
+
+    return matchups

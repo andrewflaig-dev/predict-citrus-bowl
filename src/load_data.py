@@ -18,9 +18,3 @@ def load_games():
         all_games.append(curr_games)
         
     return pd.concat(all_games, ignore_index=True)
-
-if __name__ == "__main__":
-    games = load_games()
-
-    print(games.shape)
-    print(games.season.value_counts().sort_index())

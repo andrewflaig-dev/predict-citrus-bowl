@@ -10,8 +10,3 @@ def clean_games():
     games.sort_values("start_date")
 
     return games
-
-if __name__ == "__main__":
-    games = clean_games()
-    print(games.shape)
-    print(games["start_date"].min(), games["start_date"].max())
