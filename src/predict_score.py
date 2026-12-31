@@ -3,6 +3,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from clean_data import clean_games
+from likely_scores import likely_scores
 from features import FEATURES, build_matchups
 
 SCORE_COLUMNS = (
@@ -41,3 +42,7 @@ if __name__ == "__main__":
     wisconsin = train_score_model(finished, "home_points").predict(citrus_bowl[SCORE_COLUMNS])[0]
     oklahoma = train_score_model(finished, "away_points").predict(citrus_bowl[SCORE_COLUMNS])[0]
     print(f"Wisconsin {wisconsin:.1f}, Oklahoma {oklahoma:.1f}")
+
+    print("Most realistic scores:")
+    for home, away in likely_scores(finished, wisconsin, oklahoma)[:5]:
+        print(f"  Wisconsin {home}, Oklahoma {away}")
