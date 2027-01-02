@@ -1,8 +1,7 @@
 from clean_data import clean_games
-from features import build_matchups
+from features import build_matchups, build_teams
 from likely_scores import likely_scores
-from predict_score import SCORE_COLUMNS, train_score_model
-from train import MODEL_COLUMNS, train_model
+from train import MATCH_COLUMNS, TEAM_COLUMNS, train_match_model, train_score_model, train_team_model
 
 # Name, share of Wisconsin's offense missing, share of Oklahoma's offense missing
 SCENARIOS = [
@@ -11,40 +10,41 @@ SCENARIOS = [
     ("Same, and Wisconsin missing Sama", 0.082, 0.154),
 ]
 
+def predict_points(team_model, team, missing):
+    team = team.copy()
+    team["starters_missing"] = missing
+    return team_model.predict(team[TEAM_COLUMNS])[0]
 
-def predict_with(citrus_bowl, winner_model, home_model, away_model, wisconsin_out, oklahoma_out):
-    """Predict the game if each team is missing this share of its offense."""
-    game = citrus_bowl.copy()
-    game["starters_missing_home"] = wisconsin_out
-    game["starters_missing_away"] = oklahoma_out
-    game["starters_missing_diff"] = wisconsin_out - oklahoma_out
-
-    wisconsin = home_model.predict(game[SCORE_COLUMNS])[0]
-    oklahoma = away_model.predict(game[SCORE_COLUMNS])[0]
-    win_chance = winner_model.predict_proba(game[MODEL_COLUMNS])[0, 1]
-    return wisconsin, oklahoma, win_chance
-
+def predict_win_chance(match_model, citrus_bowl, wisconsin_out, oklahoma_out):
+    citrus_bowl = citrus_bowl.copy()
+    citrus_bowl["starters_missing_diff"] = wisconsin_out - oklahoma_out
+    return match_model.predict_proba(citrus_bowl[MATCH_COLUMNS])[0,1]
 
 if __name__ == "__main__":
-    games = clean_games()
-    finished = build_matchups(games).dropna(subset=SCORE_COLUMNS)
-    models = (
-        train_model(finished),
-        train_score_model(finished, "home_points"),
-        train_score_model(finished, "away_points"),
-    )
+    finished = clean_games()
+    match_model = train_match_model(build_matchups(finished).dropna(subset=MATCH_COLUMNS))
+    team_model = train_team_model(build_teams(finished).dropna(subset=TEAM_COLUMNS))
 
-    matchups = build_matchups(clean_games(include_upcoming=True))
+    upcoming = clean_games(include_upcoming=True)
+    matchups = build_matchups(upcoming)
     citrus_bowl = matchups[
         (matchups["season"] == 2026)
         & (matchups["home_team"] == "Wisconsin")
         & (matchups["away_team"] == "Oklahoma")
     ]
 
+    teams = build_teams(upcoming)
+    teams = teams[teams["season"] == 2026]
+    wisconsin = teams[(teams["team"] == "Wisconsin") & (teams["opponent"] == "Oklahoma")]
+    oklahoma = teams[(teams["team"] == "Oklahoma") & (teams["opponent"] == "Wisconsin")]
+
     for name, wisconsin_out, oklahoma_out in SCENARIOS:
-        wisconsin, oklahoma, win_chance = predict_with(citrus_bowl, *models, wisconsin_out, oklahoma_out)
+        wisconsin_points = predict_points(team_model, wisconsin, wisconsin_out)
+        oklahoma_points = predict_points(team_model, oklahoma, oklahoma_out)
+        win_chance = predict_win_chance(match_model, citrus_bowl, wisconsin_out, oklahoma_out)
+
         print(f"\n{name}")
-        print(f"  Model: Wisconsin {wisconsin:.1f}, Oklahoma {oklahoma:.1f}   Wisconsin win chance {win_chance:.1%}")
+        print(f"  Wisconsin {wisconsin_points:.1f}, Oklahoma {oklahoma_points:.1f}   Wisconsin win chance {win_chance:.1%}")
         print("  Most realistic scores:")
-        for home, away in likely_scores(games, wisconsin, oklahoma)[:3]:
+        for home, away in likely_scores(finished, wisconsin_points, oklahoma_points)[:3]:
             print(f"    Wisconsin {home}, Oklahoma {away}")

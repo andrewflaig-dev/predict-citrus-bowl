@@ -10,6 +10,8 @@ def load_games():
     for year in range(2021,2027):
         path = RAW / f"games_{year}.csv"
 
+        RAW.mkdir(parents=True, exist_ok=True)
+
         if not path.exists():
             url = base.format(year)
             pd.read_csv(url, low_memory=False).to_csv(path, index=False)
