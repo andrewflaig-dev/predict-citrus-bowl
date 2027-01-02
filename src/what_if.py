@@ -1,7 +1,7 @@
 from clean_data import clean_games
 from features import build_matchups, build_teams
 from likely_scores import likely_scores
-from train import MATCH_COLUMNS, TEAM_COLUMNS, train_match_model, train_score_model, train_team_model
+from train import MATCH_COLUMNS, TEAM_COLUMNS, train_match_model, train_team_model
 
 # Name, share of Wisconsin's offense missing, share of Oklahoma's offense missing
 SCENARIOS = [
